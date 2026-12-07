@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- Source of docs/architecture.png. Re-draw with: node docs/draw-architecture.mjs -->
+<html><head><meta charset="utf-8"><style>
+  body { margin: 0; font: 15px/1.35 "Segoe UI", system-ui, sans-serif; color: #1f2937; background: #fff; }
+  .wrap { position: relative; width: 1500px; height: 860px; }
+  .zone { position: absolute; border-radius: 16px; padding: 12px 16px; }
+  .zone h2 { margin: 0 0 6px; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+  .legacy { left: 20px; top: 70px; width: 300px; height: 600px; background: #f3f4f6; border: 2px dashed #9ca3af; }
+  .legacy h2 { color: #4b5563; }
+  .newsys { left: 360px; top: 70px; width: 820px; height: 600px; background: #eef2ff; border: 2px solid #6366f1; }
+  .newsys h2 { color: #4338ca; }
+  .ext { left: 1215px; top: 70px; width: 236px; height: 300px; background: #fff7ed; border: 2px solid #f59e0b; }
+  .ext h2 { color: #b45309; }
+  .box { position: absolute; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .box b { display: block; font-size: 15px; margin-bottom: 3px; }
+  .box small { color: #4b5563; font-size: 12.5px; display: block; }
+  .box code { font: 12px Consolas, monospace; color: #374151; }
+  .people .box { border-color: #a5b4fc; }
+  .ai { border-color: #f59e0b; }
+  .db { border-color: #10b981; }
+  .title { position: absolute; left: 20px; top: 14px; font-size: 22px; font-weight: 700; }
+  .title span { font-size: 14px; font-weight: 400; color: #4b5563; margin-left: 10px; }
+  .layouts { position: absolute; left: 20px; top: 700px; width: 1460px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .layouts .box { position: static; }
+  svg { position: absolute; left: 0; top: 0; }
+  .lbl { font: 12.5px "Segoe UI", sans-serif; fill: #374151; }
+  .key { position: absolute; left: 1215px; top: 400px; width: 260px; font-size: 13px; }
+  .key div { margin: 4px 0; display: flex; gap: 8px; align-items: center; }
+  .sw { width: 28px; height: 0; border-top: 3px solid; display: inline-block; }
+</style></head><body><div class="wrap">
+<div class="title">Price Change Explainer Extended: architecture and data flow<span>Scenario 2 · Nuxt 4 on Node.js 24 · SQLite</span></div>
+
+<div class="zone legacy"><h2>Legacy system (read only)</h2></div>
+<div class="box" style="left:36px;top:110px;width:268px">
+  <b>SAP exports</b>
+  <small>SAP_EXPORT_BOM.csv, _COSTED_BOM.csv, _PRICE_CONDITIONS.csv, SE16_MARA / LFA1 / TCURR.txt</small>
+</div>
+<div class="box" style="left:36px;top:225px;width:268px">
+  <b>Company Excel files</b>
+  <small>price_lists/ (61 price lists, 4 layouts) and Old Product Bom/ (last year's cost)</small>
+</div>
+<div class="box" style="left:36px;top:470px;width:268px">
+  <b>SAP</b>
+  <small>never written to by this system; the item manager enters approved prices (ME12 / info-record upload)</small>
+</div>
+
+<div class="zone newsys"><h2>New system: one Nuxt server (Node.js)</h2></div>
+<div class="box" style="left:385px;top:110px;width:240px">
+  <b>Import job</b>
+  <small><code>server/lib/importer.ts</code>, run again any time (<code>npm run import</code> or the Import page); re-costs and checks against SAP</small>
+</div>
+<div class="box db" style="left:385px;top:300px;width:240px">
+  <b>SQLite database</b>
+  <small><code>server/db/migrations.ts</code>: legacy tables, users, sessions, submissions, sap_exports, ai_calls, <b style="display:inline">audit_log</b> (triggers refuse UPDATE / DELETE)</small>
+</div>
+<div class="box" style="left:385px;top:500px;width:240px">
+  <b>SAP export file</b>
+  <small><code>server/lib/submissions.ts</code> createSapExport: CSV of approved prices for the item manager</small>
+</div>
+<div class="box" style="left:680px;top:110px;width:470px">
+  <b>API routes <code>server/api/**</code> + middleware</b>
+  <small>request ID, JSON logs, session cookie (httpOnly, SameSite=Strict), role check on every route, zod validation, rate limits, CSP and security headers (nuxt-security)</small>
+</div>
+<div class="box" style="left:680px;top:225px;width:225px">
+  <b>Workflow</b>
+  <small><code>submissions.ts</code>: pending → approved / rejected; flags vague reasons and changes over 30%</small>
+</div>
+<div class="box" style="left:925px;top:225px;width:225px">
+  <b>Costing</b>
+  <small><code>costing.ts</code>, <code>compare.ts</code>: re-cost a product on any date with approved prices (decimal.js)</small>
+</div>
+<div class="box ai" style="left:925px;top:360px;width:225px">
+  <b>Explain</b>
+  <small><code>explain.ts</code>: sends only the numbers and reasons; checks every id, number and quote; fallback without AI; cost cap</small>
+</div>
+<div class="box" style="left:680px;top:360px;width:225px">
+  <b>Accounts and audit</b>
+  <small><code>auth.ts</code> (bcrypt, lockout), <code>audit.ts</code>: who, what, when, old → new, reason</small>
+</div>
+<div class="people">
+  <div class="box" style="left:680px;top:520px;width:110px"><b>Supplier</b><small>/supplier</small></div>
+  <div class="box" style="left:800px;top:520px;width:110px"><b>Item manager</b><small>/review, /exports</small></div>
+  <div class="box" style="left:920px;top:520px;width:110px"><b>Procurement</b><small>/procurement</small></div>
+  <div class="box" style="left:1040px;top:520px;width:110px"><b>Admin</b><small>/admin, audit</small></div>
+</div>
+<div style="position:absolute;left:680px;top:625px;width:470px;font-size:13px;color:#4338ca">Browser pages (Vue, <code>app/pages</code>): no secret ever reaches them; they call only <code>/api/*</code> on the same site.</div>
+
+<div class="zone ext"><h2>Outside service</h2></div>
+<div class="box ai" style="left:1231px;top:110px;width:206px">
+  <b>OpenAI API</b>
+  <small>model gpt-6-luna; called from the server only, 30 s timeout; key from the environment or settings.json, never sent to the browser</small>
+</div>
+
+<div class="key">
+  <b>Arrows</b>
+  <div><span class="sw" style="border-color:#6b7280"></span> read only (legacy files)</div>
+  <div><span class="sw" style="border-color:#6366f1"></span> requests inside the new system</div>
+  <div><span class="sw" style="border-color:#f59e0b"></span> AI call (numbers + reasons only)</div>
+  <div><span class="sw" style="border-color:#10b981"></span> data written / read</div>
+</div>
+
+<svg width="1500" height="860">
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#6b7280"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#6366f1"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#f59e0b"/></marker>
+    <marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#10b981"/></marker>
+  </defs>
+  <path d="M304 150 H385" stroke="#6b7280" stroke-width="2.5" fill="none" stroke-dasharray="6 4" marker-end="url(#g)"/>
+  <path d="M304 265 H345 V175 H385" stroke="#6b7280" stroke-width="2.5" fill="none" stroke-dasharray="6 4" marker-end="url(#g)"/>
+  <text x="312" y="140" class="lbl">read only</text>
+  <path d="M505 205 V300" stroke="#10b981" stroke-width="2.5" fill="none" marker-end="url(#e)"/>
+  <text x="512" y="260" class="lbl">replace legacy tables</text>
+  <path d="M680 300 H625" stroke="#10b981" stroke-width="2.5" fill="none" marker-end="url(#e)"/>
+  <path d="M625 330 H680" stroke="#10b981" stroke-width="2.5" fill="none" marker-end="url(#e)"/>
+  <path d="M505 410 V500" stroke="#10b981" stroke-width="2.5" fill="none" marker-end="url(#e)"/>
+  <text x="512" y="465" class="lbl">approved prices</text>
+  <path d="M385 545 H304" stroke="#6b7280" stroke-width="2.5" fill="none" marker-end="url(#g)"/>
+  <text x="40" y="598" class="lbl">← CSV file, entered in SAP by hand</text>
+  <path d="M915 520 V195" stroke="#6366f1" stroke-width="2" fill="none" marker-end="url(#b)"/>
+  <path d="M1150 400 H1195 V150 H1231" stroke="#f59e0b" stroke-width="2.5" fill="none" marker-end="url(#o)"/>
+</svg>
+
+<div class="layouts">
+  <div class="box"><b>Layout 1: server (operator) and developers</b>
+    <small><code>docker compose up -d</code> (Dockerfile, Node 24) or <code>npm run build && npm start</code>; settings from environment variables (<code>.env.example</code>); database <code>/data/app.sqlite</code> on a volume (or <code>.data/</code>); legacy folders mounted read only; first admin by <code>npm run user:create</code>; health at <code>/api/health</code>.</small></div>
+  <div class="box"><b>Layout 2: installed Windows program (single user)</b>
+    <small>Installer (Inno Setup) holds node.exe + the built server + prompts + sample data. The shortcut runs <code>launcher.mjs</code>: server on 127.0.0.1 (free port), browser opens. First-run pop-up: admin, AI key (Test key), folders or sample → <code>%APPDATA%\PriceChangeExplainerExtended\settings.json</code>; database, logs and backups in the same folder.</small></div>
+</div>
+</div></body></html>

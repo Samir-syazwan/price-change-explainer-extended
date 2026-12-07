@@ -1,0 +1,34 @@
+# Server deployment (PR-1). From a clean checkout:
+#   Copy-Item .env.example .env      (fill in LLM_API_KEY; keep SAP_EXPORT_DIR / COMPANY_FILES_DIR empty here)
+#   docker compose up -d --build
+#   docker compose exec app npm run user:create -- --username admin --name "Administrator" --role admin
+# Then open http://localhost:3000. docs/runbook.md has the rest (import, backup, logs, stopping).
+services:
+  app:
+    build: .
+    image: price-change-explainer-extended:1.0.0
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATABASE_PATH: /data/app.sqlite
+      LOG_DIR: /data/logs
+      BACKUP_DIR: /data/backups
+      # the legacy files are mounted read only (below)
+      SAP_EXPORT_DIR: /legacy/exports
+      COMPANY_FILES_DIR: /legacy/company_files
+    ports:
+      # outside port: set APP_PORT in .env if 3000 is already taken on the server
+      - "${APP_PORT:-3000}:3000"
+    volumes:
+      - app-data:/data
+      # The folders with the legacy system's export files and the company's Excel files (read only).
+      # Default: the small fictional sample in this repository. Point them at the real folders on the server.
+      - ${LEGACY_EXPORTS:-./sample_data/exports}:/legacy/exports:ro
+      - ${LEGACY_COMPANY_FILES:-./sample_data/company_files}:/legacy/company_files:ro
+
+volumes:
+  app-data:

@@ -1,0 +1,55 @@
+# Continuous integration (PR-13): lint, type check, tests, production build, end-to-end test, dependency audit and
+# the Docker image, on every push and pull request. No AI key is used: the tests use a stand-in model.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit and API tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: End-to-end test (supplier submits, manager approves, procurement sees the new cost)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      - name: Dependency audit (production, high or critical)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Docker image builds and answers /api/health
+        run: |
+          docker build -t pce-extended:ci .
+          docker run -d --name pce -p 3000:3000 pce-extended:ci
+          for i in $(seq 1 30); do
+            if curl -fs http://127.0.0.1:3000/api/health; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs pce
+          exit 1

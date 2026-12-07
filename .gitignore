@@ -1,0 +1,43 @@
+# Secrets and settings: never in git (SUBMISSION.md section 2)
+.env
+.env.*
+!.env.example
+*.key
+
+# Data: accounts, submissions, audit trail, backups, the full legacy files
+.data/
+*.sqlite
+*.sqlite-*
+*.db
+backups/
+exports/
+company_files/
+!sample_data/exports/
+!sample_data/company_files/
+legacy-sap-image.tar
+
+# Build output and tools
+node_modules/
+.nuxt/
+.output/
+.nitro/
+.cache/
+build/
+dist/
+*.exe
+test-results/
+playwright-report/
+coverage/
+
+# Python (if a helper script is ever run here)
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+!logs/

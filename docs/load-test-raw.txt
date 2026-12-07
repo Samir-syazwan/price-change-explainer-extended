@@ -1,0 +1,11 @@
+20 people for 30 s against http://127.0.0.1:3111 ...
+
+| Request | Count | Median ms | p95 ms | Max ms |
+| --- | --- | --- | --- | --- |
+| list | 207 | 3 | 205 | 207 |
+| detail | 207 | 10 | 18 | 29 |
+| health | 207 | 2 | 11 | 25 |
+| all | 621 | 3 | 19 | 207 |
+
+Requests per second: 18.5. Errors: 0.
+PASS: p95 within 1000 ms and no errors.

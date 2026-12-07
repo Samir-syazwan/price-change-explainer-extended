@@ -109,7 +109,11 @@ it, and the buyer asks why the **Electric Kettle** costs more on that date.
 
 ## Demo video
 
-Video coming.
+A supplier submits a price with its reason; the item manager approves it; the hard case (a vague reason, rejected
+with a note); procurement re-costs the product on 01 Jan 2027 and gets the answer traced to submission S28; the audit
+trail. Captions only, 2:55.
+
+https://github.com/user-attachments/assets/04749f98-3b2c-48bd-8049-314054953f42
 
 ## Architecture
 

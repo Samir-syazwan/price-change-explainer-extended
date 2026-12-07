@@ -1,0 +1,4 @@
+export default defineEventHandler((event) => {
+  const user = event.context.user
+  return { user: user ? publicUser(user) : null }
+})

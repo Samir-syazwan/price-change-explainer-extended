@@ -329,9 +329,12 @@ categories come next because they fix the main weakness the evaluation found.
 
 ## AI assistance
 
-I used Claude Code (Anthropic) as a coding assistant: to write and review code, tests, the installer scripts and
-the documentation, and to run the evaluation. I checked the results and made the decisions. The system itself uses
-the OpenAI API (gpt-6-luna) for the explanations.
+I used an AI coding assistant while building this project:
+- to draft and review code, tests, the installer scripts and the documentation;
+- to run the checks and the evaluation.
+
+I read the results, tested the system and made the decisions. Separately, the system itself uses the OpenAI API
+(gpt-6-luna) to group the suppliers' reasons in the procurement answer.
 
 ## License
 
